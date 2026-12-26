@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mega RPG 3000</title>
+<style>
+body{background:#111;color:#eee;font-family:sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:8px}
+.box{background:#1d1d1d;border:2px solid #333;border-radius:12px;padding:14px;max-width:390px;width:100%;text-align:center}
+h1{margin:0 0 8px;font-size:20px;color:#ff5722}
+.bar{display:flex;justify-content:space-around;background:#292929;padding:6px;border-radius:8px;margin-bottom:8px;font-size:13px}
+h2{margin:4px 0;font-size:18px}
+.pic{height:175px;display:flex;justify-content:center;align-items:center;margin:8px 0;overflow:hidden;border-radius:10px;background:#161616}
+#img{max-height:165px;max-width:165px;object-fit:contain;will-change:transform}
+@keyframes atk{0%{transform:scale(1)}40%{transform:scale(1.25) translateY(10px)}100%{transform:scale(1)}}
+.atk{animation:atk .4s ease}
+@keyframes hit{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.hit{animation:hit .25s ease}
+@keyframes die{0%{opacity:1}100%{transform:translateY(20px) scale(.8);opacity:0}}
+.die{animation:die .8s forwards}
+.hp{margin:6px 0;font-size:13px}
+.bg{background:#333;border-radius:6px;height:10px;margin-top:3px;overflow:hidden}
+.fill{height:100%;transition:width .25s}
+#eb{background:#e53935}#pb{background:#43a047}
+.log{background:#141414;border:1px solid #2b2b2b;border-radius:8px;padding:8px;min-height:40px;margin:8px 0;font-size:13px;color:#ccc;display:flex;align-items:center;justify-content:center}
+#tb{display:none;margin:8px 0}
+#bar{position:relative;height:28px;border-radius:6px;border:2px solid #555;overflow:hidden;cursor:pointer}
+#cur{position:absolute;inset:0;background:linear-gradient(90deg,transparent 49%,#fff 49%,#fff 51%,transparent 51%);will-change:transform}
+.btns,.prk{display:flex;flex-direction:column;gap:6px}.prk{display:none}
+button{background:#2c2c2c;color:#fff;border:1px solid #444;border-radius:8px;padding:10px;font-size:14px;cursor:pointer}
+button:disabled{opacity:.4}
+.blk{background:#1e3a5f;border-color:#2c5282}.pk{background:#2e4a28;border-color:#4caf50}
+.hb{background:#d84315;border-color:#ff7043;font-weight:bold;font-size:15px;padding:12px;margin-top:6px;width:100%}
+.rst{background:#3e2723;border-color:#5d4037;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>MEGA RPG 3000 v2.4 HARD</h1>
+<div class="bar"><div>💀 <b id="k">0</b> (🏆 <b id="rc">0</b>)</div><div>⚔️ +<b id="b">0</b>% | 💥 <b id="cr">10</b>%</div><div>🧪 <b id="p">4</b></div></div>
+<h2 id="en">Гоблин-гопник</h2>
+<div class="pic" id="sb"><img id="img" src="goblin.jpg"></div>
+<div class="hp">Враг: <span id="eh">50</span>/<span id="em">50</span> <span id="es"></span><div class="bg"><div id="eb" class="fill"></div></div></div>
+<div class="hp">Ты: <span id="ph">100</span>/<span id="pm">100</span><div class="bg"><div id="pb" class="fill"></div></div></div>
+<div class="log" id="lg">Попади в зелёную зону!</div>
+<div id="tb"><div id="bar" onclick="stop()"><div id="cur"></div></div><button class="hb" onclick="stop()">⚡ ОСТАНОВИТЬ!</button></div>
+<div class="prk" id="pk">
+<button class="pk" onclick="pick(0)">⚔️ +12% к урону</button>
+<button class="pk" onclick="pick(1)">💥 +15% крит (x2)</button>
+<button class="pk" onclick="pick(2)">❤️ +20 макс. ХП и хил</button>
+</div>
+<div class="btns" id="bt">
+<button id="bs" onclick="aim(1)"></button>
+<button id="bb" onclick="aim(0)"></button>
+<button id="bd" class="blk" onclick="blk()">🛡️ Щит (блок 75% + шире зона)</button>
+<button id="bh" onclick="pot()">🧪 Зелье (+40 ХП)</button>
+<button class="rst" onclick="rst()">🔄 Заново</button>
+</div>
+</div>
+<script>
+const M=[{n:"Гоблин-гопник",i:"goblin.jpg",h:50,a:6,z:12},{n:"Свирепый кабан",i:"boar.jpg",h:65,a:8,z:15},{n:"Бандит-скелет",i:"skeleton.jpg",h:80,a:11,z:18},{n:"Орк-качок",i:"orc.jpg",h:110,a:15,z:23},{n:"Древний дракон",i:"dragon.jpg",h:160,a:19,z:30}];
+let k=0,p=4,ph=100,pm=100,id=0,eh=50,ep=1,ed=0,ea=0,bsy=0,def=0,wd=0,db=0,cr=10,lp=1,rc=+localStorage.getItem("mrpg")||0,raf=0,lt=0,pos=0,dir=1,spd=72,sw=1,zg=8,zy=18,ac;
+const $=x=>document.getElementById(x),im=$("img"),lg=$("lg"),AC=window.AudioContext||window.webkitAudioContext;
+function sfx(f,t,d){try{ac=ac||new AC();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.1,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=5;const x=c.getContext("2d");x.drawImage(im,0,0,5,5);$("sb").style.backgroundColor="rgb("+x.getImageData(0,0,1,1).data.slice(0,3).join(",")+")"}catch(e){}};
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const st=()=>{const m=1+db/100;return{s1:Math.round(12*m),s2:Math.round(18*m),b1:Math.round(22*m),b2:Math.round(38*m)}};
+function dis(v){bsy=v;$("bs").disabled=$("bb").disabled=$("bd").disabled=v;$("bh").disabled=v||p<=0||ph>=pm}
+function ui(){const m=M.at(id),s=st(),mh=Math.round(m.h*lp);$("k").textContent=k;$("rc").textContent=rc;$("b").textContent=db;$("cr").textContent=cr;$("p").textContent=p;$("en").textContent=m.n+(lp>1?" (Круг "+Math.round((lp-1)*2.5+1)+")":"");$("eh").textContent=Math.max(0,eh);$("em").textContent=mh;$("es").textContent=(ed?"🛡️":"")+(ep?"🧪":"");$("ph").textContent=Math.max(0,ph);$("pm").textContent=pm;$("eb").style.width=Math.max(0,eh/mh*100)+"%";$("pb").style.width=Math.max(0,ph/pm*100)+"%";$("bs").textContent="⚔ Меч ("+s.s1+"-"+s.s2+") • Быстро";$("bb").textContent="🏹 Лук ("+s.b1+"-"+s.b2+") • Хардкор";if(!bsy)$("bh").disabled=p<=0||ph>=pm}
+function anim(c){im.className="";void im.offsetWidth;im.className=c}
+function loop(t){if(!raf)return;const dt=Math.min(.05,(t-lt)/1000);lt=t;pos+=dir*spd*dt;if(pos>=100){pos=100;dir=-1}if(pos<=0){pos=0;dir=1}$("cur").style.transform="translate3d("+(pos-50)+"%,0,0)";raf=requestAnimationFrame(loop)}
+function aim(s){if(bsy||ph<=0)return;dis(1);sw=s;const b=wd?4:0;wd=0;const pen=Math.min(2.5,k*.25);zg=Math.max(2.5,(s?8:4.5)+b-pen);zy=zg+(s?10:8);const y1=50-zy,g1=50-zg,g2=50+zg,y2=50+zy;$("bar").style.background="linear-gradient(90deg,#c62828 0%,#c62828 "+y1+"%,#fbc02d "+y1+"%,#fbc02d "+g1+"%,#2e7d32 "+g1+"%,#2e7d32 "+g2+"%,#fbc02d "+g2+"%,#fbc02d "+y2+"%,#c62828 "+y2+"%,#c62828 100%)";$("bt").style.display="none";$("tb").style.display="block";pos=0;dir=1;spd=(s?72:105)+Math.min(45,k*4);lt=performance.now();raf=requestAnimationFrame(loop)}
+function stop(){if(!raf)return;cancelAnimationFrame(raf);raf=0;$("tb").style.display="none";$("bt").style.display="flex";const ds=Math.abs(pos-50),s=st();let m=ds<=zg?1:(ds<=zy?.5:0);if(m>0){let d=Math.max(1,Math.round((sw?rnd(s.s1,s.s2):rnd(s.b1,s.b2))*m)),c=m===1&&rnd(1,100)<=cr,bt="";if(c)d*=2;if(ed){d=Math.max(1,Math.round(d*.25));ed=0;bt=" (щит врага!)"}eh-=d;sfx(c?520:(m===1?300:210),"sawtooth",.18);lg.textContent=(m===.5?"🟨 Вскользь! ":(c?"💥 КРИТ! ":"🟩 Точно! "))+"Урон: "+d+bt;anim("hit");ui();if(eh<=0){setTimeout(die,350);return}}else{ed=0;sfx(120,"triangle",.16);lg.textContent="🟥 Мимо, балбес!"}setTimeout(eturn,600)}
+function blk(){if(bsy||ph<=0)return;dis(1);def=1;wd=1;sfx(400,"sine",.12);lg.textContent="🛡️ Щит поднят! Зона шире!";ui();setTimeout(eturn,500)}
+function pot(){if(bsy||p<=0||ph>=pm)return;dis(1);p--;const h=Math.min(40,pm-ph);ph+=h;sfx(600,"sine",.2);lg.textContent="🧪 +"+h+" ХП.";ui();setTimeout(eturn,600)}
+function eturn(){const m=M.at(id),mh=Math.round(m.h*lp);ed=0;let a=rnd(1,100);if(ep>0&&eh<mh*.5&&a<=30){ep--;const h=Math.round(mh*.3);eh=Math.min(mh,eh+h);sfx(550,"sine",.2);lg.textContent="🧪 "+m.n+" выпил зелье (+"+h+" ХП)!";ui();setTimeout(()=>dis(0),400);return}if(a<=55){ed=1;ea=20;sfx(380,"square",.12);lg.textContent="🛡️ "+m.n+" поднял щит!";ui();setTimeout(()=>dis(0),400);return}const hv=a>72,ch=(hv?65:88)+ea;ea=0;anim("atk");if(rnd(1,100)<=ch){let d=Math.round(rnd(m.a,m.z)*lp*(hv?1.6:.95));if(def){d=Math.max(1,Math.round(d*.25));def=0;sfx(320,"square",.15);lg.textContent="🛡️ Щит спас! Урон: "+d}else{sfx(110,"sawtooth",.25);lg.textContent=m.n+(hv?" МОЩНО бьёт на ":" бьёт на ")+d}ph-=d}else{def=0;sfx(150,"triangle",.15);lg.textContent="💨 "+m.n+" промазал!"}ui();if(ph<=0){sfx(80,"sawtooth",.5);lg.textContent="💀 Тебя размотал "+m.n+"!";return}setTimeout(()=>dis(0),400)}
+function die(){const m=M.at(id);k++;p++;if(k>rc){rc=k;localStorage.setItem("mrpg",rc)}sfx(440,"triangle",.3);lg.textContent=m.n+" повержен! Выбери перк:";anim("die");ui();setTimeout(()=>{$("bt").style.display="none";$("pk").style.display="flex"},650)}
+function pick(t){if(t===0)db+=12;if(t===1)cr=Math.min(80,cr+15);if(t===2){pm+=20;ph=Math.min(pm,ph+35)}else ph=Math.min(pm,ph+10);$("pk").style.display="none";$("bt").style.display="flex";id=(id+1)%M.length;if(id===0)lp+=.4;const nx=M.at(id);eh=Math.round(nx.h*lp);ep=1;ed=ea=0;im.className="";im.src=nx.i;lg.textContent="Выходит "+nx.n+"!";ui();dis(0)}
+function rst(){cancelAnimationFrame(raf);raf=0;k=0;p=4;ph=pm=100;id=def=wd=db=ed=ea=0;ep=1;cr=10;lp=1;$("tb").style.display="none";$("pk").style.display="none";$("bt").style.display="flex";const f=M.at(0);eh=f.h;im.className="";im.src=f.i;lg.textContent="Новая катка!";dis(0);ui()}
+if(im.complete)im.onload();ui();
+</script>
+</body>
+</html>
